@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار بايثون</title>
+<style>body{font:18px system-ui,Tahoma;padding:16px;background:#111;color:#eee}pre{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word;background:#222;padding:10px;border-radius:8px;font-size:14px}button{font:inherit;padding:12px 28px;border-radius:10px;border:0;background:#fc5;margin:6px 0}</style></head><body>
+<h2>اختبار تشغيل بايثون</h2>
+<button onclick="run('./python_stdlib.bin')">اختبار 1</button>
+<pre id="log">دوس "اختبار 1" وانتظر لحد ما تظهر كلمة النهاية.</pre>
+<script src="pyodide.js"></script>
+<script>
+const log=document.getElementById('log');
+const L=t=>{log.textContent+='\n'+t};
+async function run(std){
+  log.textContent='بدأ الاختبار';
+  try{
+    for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
+    for(const k of await caches.keys())await caches.delete(k);
+    L('تم مسح النسخ المخزنة');
+  }catch(e){L('تعذر المسح: '+e)}
+  L('RAM تقريبي (GB): '+(navigator.deviceMemory||'غير معروف'));
+  try{
+    const p=await loadPyodide({indexURL:'./',stdLibURL:std,stdout:s=>L('[out] '+s),stderr:s=>L('[err] '+s)});
+    L('تحميل بايثون: نجح');
+    L('نتيجة: '+p.runPython('import sys;sys.version'));
+    const code=await (await fetch('logic.py')).text();
+    p.runPython(code);
+    L('check(Ali,10) = '+JSON.stringify(p.globals.get('check')('Ali',10).toJs({dict_converter:Object.fromEntries})));
+    L('النهاية: كله شغال');
+  }catch(e){L('فشل: '+(e&&e.message||e));if(e&&e.stack)L(e.stack.slice(0,600));L('النهاية')}
+}
+</script></body></html>
