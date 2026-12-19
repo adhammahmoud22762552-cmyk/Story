@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار 2</title>
+<style>body{font:18px system-ui,Tahoma;padding:16px;background:#111;color:#eee}pre{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word;background:#222;padding:10px;border-radius:8px;font-size:14px}button{font:inherit;padding:12px 24px;border-radius:10px;border:0;background:#fc5;margin:6px 4px}</style></head><body>
+<h2>اختبار 2</h2>
+<button onclick="hashes()">1) فحص محتوى الملفات</button>
+<button onclick="cdn()">2) بايثون من الإنترنت</button>
+<pre id="log">دوس الزرار 1 واستنى كلمة النهاية، وبعدين الزرار 2.</pre>
+<script>
+const EXP={"pyodide.js":"c0069107621d5b942a659e737a12e774cc0451feaa2256f475d72e071d844ec7","pyodide.asm.js":"919560652ed3dad3707cb3a394785da1e046fb13dc0defa162058ff230cb7eed","pyodide.asm.wasm":"b7e66a19427a55010ac3367c1b6c64b893f9826f783412945fdf0c3337f3bc94","python_stdlib.bin":"72894522b791858b9d613ac786b951d8b5094035dcf376313ea24a466810f336","pyodide-lock.json":"cd50b49de944c579045e122fe8628b31f9ce446379f032f36c05e273d38766e0"};
+const log=document.getElementById('log');const L=t=>{log.textContent+='\n'+t};
+async function hashes(){
+  log.textContent='فحص المحتوى...';
+  for(const [f,h] of Object.entries(EXP)){
+    try{
+      const b=await (await fetch(f+'?x='+Date.now(),{cache:'no-store'})).arrayBuffer();
+      const d=await crypto.subtle.digest('SHA-256',b);
+      const hex=[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('');
+      L((hex===h?'سليم  ':'تالف  ')+f+' ('+b.byteLength+')');
+    }catch(e){L('فشل '+f+': '+e.message)}
+  }
+  L('النهاية');
+}
+function cdn(){
+  log.textContent='جاري التحميل من الإنترنت...';
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+  s.onerror=()=>L('فشل تحميل pyodide.js من الإنترنت');
+  s.onload=async()=>{
+    try{
+      const p=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/',stderr:t=>L('[err] '+t)});
+      L('نتيجة: '+p.runPython('1+1')+' — النهاية: شغال');
+    }catch(e){L('فشل: '+e.message+' — النهاية')}
+  };
+  document.head.appendChild(s);
+}
+</script></body></html>
